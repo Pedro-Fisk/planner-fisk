@@ -259,7 +259,7 @@
 
   <div class="card">
     <button id="btnGenerate" class="btn btn-generate" type="button">Calcular as datas</button>
-    <p class="hint" style="margin-top:8px;">As datas são calculadas considerando o recesso de fim de ano (13/12/2026 a 31/01/2027) e os feriados nacionais do período letivo. Esses dias são pulados automaticamente.</p>
+    <p class="hint" id="hintCalendario" style="margin-top:8px;">As datas são calculadas considerando o recesso de fim de ano (16/12/2026 a 29/01/2027: a última aula é na terça 15/12 e a volta no sábado 30/01) e os feriados nacionais do período letivo. Esses dias são pulados automaticamente.</p>
     <div id="genStatus" class="status"></div>
   </div>
 
@@ -549,7 +549,10 @@ function buildSkipSet(){
     }
   };
   addRange(2026,7,20, 2026,7,31);   // recesso de julho
-  addRange(2026,12,13, 2027,1,31);  // recesso de fim de ano
+  /* 01/12/2026 (Pedro): última aula na terça 15/12, volta no sábado 30/01/2027. Estava 13/12 a 31/01, e o planner não
+     dava aula em 14 e 15/12 nem no sábado 30/01. Esta lista é só o PADRÃO, para quando o calendário da escola não
+     respondeu: o que vale é a aba "Semestre letivo" do card (ver skipDatas, logo abaixo). */
+  addRange(2026,12,16, 2027,1,29);  // recesso de fim de ano
   [
     [2026,9,7],   // Independência
     [2026,10,12], // Nossa Senhora Aparecida
@@ -559,7 +562,40 @@ function buildSkipSet(){
   ].forEach(([y,m,d]) => skip.add(toKey(new Date(y,m-1,d))));
   return skip;
 }
-const SKIP_DATES = buildSkipSet();
+const SKIP_PADRAO = buildSkipSet();
+
+/* ── O CALENDÁRIO DA ESCOLA (01/12/2026) ────────────────────────────────────
+   Os dias sem aula vêm da aba "Semestre letivo" do card de Caçapava, pela rota semestreLetivo do backend: recesso,
+   feriados e as emendas que a direção marcou como Confirmado. A direção muda a aba ao longo do semestre e o criador
+   de planners acompanha sozinho, sem ninguém mexer neste arquivo. Feriado municipal só vale para a escola do aluno
+   escolhido no card. Sem resposta da rota, vale o padrão acima. */
+const CAL_API = 'https://script.google.com/macros/s/AKfycbw13tpIVD3Ji9XhWW1VwDSw8qAZOmtMGPV0FI1rlHpEQ7HABumVpi_aMWQXfo7dwkd1/exec';
+let CAL_ESCOLA = null;
+function escolaDoAluno(){
+  const a = (typeof window.fiskAlunoDoCard === 'function' && window.fiskAlunoDoCard()) || null;
+  const n = String((a && a.escola) || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return n.indexOf('cacapava') === 0 ? 'cacapava' : n.indexOf('taubate') === 0 ? 'taubate' : '';
+}
+function skipDatas(){
+  const sa = CAL_ESCOLA && CAL_ESCOLA.semAula;
+  if (!sa || !sa.ambas || !sa.ambas.length) return SKIP_PADRAO;
+  const e = escolaDoAluno(), skip = new Set();
+  sa.ambas.concat(e ? (sa[e] || []) : []).forEach(([de, ate]) => {
+    let cur = parseISO(de); const fim = parseISO(ate || de); let guarda = 0;
+    while (cur <= fim && guarda++ < 400){ skip.add(toKey(cur)); cur = addDays(cur, 1); }
+  });
+  return skip;
+}
+function avisoDoCalendario(){
+  const el = document.getElementById('hintCalendario'); if (!el) return;
+  const sa = CAL_ESCOLA && CAL_ESCOLA.semAula;
+  if (!sa || !sa.ambas || !sa.ambas.length) return;
+  const br = d => d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
+  const hoje = new Date().toISOString().slice(0, 10);
+  const prox = sa.ambas.filter(r => (r[1] || r[0]) >= hoje).slice(0, 6).map(r => (r[2] || 'sem aula') + ' (' + (r[1] && r[1] !== r[0] ? br(r[0]) + ' a ' + br(r[1]) : br(r[0])) + ')');
+  el.textContent = 'As datas pulam os dias sem aula do calendário da escola (aba "Semestre letivo" do card).' + (prox.length ? ' Próximos: ' + prox.join(', ') + '.' : '');
+}
+fetch(CAL_API + '?action=semestreLetivo').then(r => r.json()).then(j => { if (j && j.ok) { CAL_ESCOLA = j; avisoDoCalendario(); } }).catch(() => {});
 
 // ---------- Core generation ----------
 function generateDates(startDate, format, doubleWeekday, totalBlocks, skipSet){
@@ -641,7 +677,7 @@ function datasDoCard(cron, total, formato, diaDobra){
   const resto = []; for (let i = ultimoIdx + 1; i < total; i++) if (!blocos[i]) resto.push(i);
   if (resto.length){
     const conhecidas = blocos.filter(Boolean); const base = conhecidas.length ? conhecidas[conhecidas.length - 1] : new Date();
-    const calc = generateDates(addDays(base, 1), formato, diaDobra, resto.length, SKIP_DATES);
+    const calc = generateDates(addDays(base, 1), formato, diaDobra, resto.length, skipDatas());
     resto.forEach((i, n) => { blocos[i] = calc[n]; fontes[i] = 'calculada'; });
   }
   return { blocos, fontes };
@@ -679,7 +715,7 @@ document.getElementById('btnGenerate').addEventListener('click', () => {
      caso do Mateus em 22/09/2026). O impresso agora é uma previsão: basta o início estar aproximadamente certo.
      O card continua mandando no PLANNER ONLINE do aluno, que é refeito toda noite. O que o card ainda faz aqui é
      preencher sozinho a data de início e o formato da turma (card-sync-planner.js), que o professor pode ajustar. */
-  currentBlocks = generateDates(startDate, format, doubleWeekday, totalBlocks, SKIP_DATES);
+  currentBlocks = generateDates(startDate, format, doubleWeekday, totalBlocks, skipDatas());
   currentFontes = currentBlocks.map(() => 'calculada');
   const avisoCard = '';
 
