@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planners em branco para imprimir</title>
+<!-- 20/01/2027 (decisão do Pedro, 03/12/2026): o planner impresso deixa de levar datas.
+     A única fonte de datas é o placeholder do card, que o aluno vê no Portal. O Abridor
+     (index.html) passa a mandar para cá. Os PDFs são os mesmos modelos em branco de
+     modelos-v3/ que o PDF da noite (fisk-planner-pdf) preenche: NÃO mexer neles sem
+     conferir a noite, que escreve por coordenada em cima deles. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/pedro-fisk/fisk-hub@main/assets/fisk-shared.css">
+<style>
+  :root{ --ui:#2b4d70; --ui-dark:#223e5a; --ui-mid:#3d6b93; --ui-pill:#1d3349;
+         --ui-ink:#1d3349; --ui-soft:#e9eff5; --ui-bd:#9db6cb; --ui-line:#a8bfd2;
+         --surface-border-color:var(--ui-line); --surface-shadow:0 4px 14px rgba(43,77,112,.09); }
+  body.theme-dark{ --ui:#5b90c0; --ui-dark:#8fb4d8; --ui-mid:#4a7ba8; --ui-pill:#3d6b93;
+         --ui-ink:#cfe0ee; --ui-soft:#16283a; --ui-bd:#3a5a78; --ui-line:#2f4459; }
+  main{ max-width:760px; margin:0 auto; padding:2.5rem 1.5rem 4rem; }
+  .card{ background:var(--white); border:1.5px solid var(--surface-border-color);
+         border-radius:var(--surface-radius); padding:24px; margin-bottom:20px; box-shadow:var(--surface-shadow); }
+  .card h2{ font-family:var(--font-heading); font-size:16px; margin:0 0 12px; color:var(--ui-dark); }
+  .card p, .card li{ font-size:14px; line-height:1.55; color:var(--ui-ink); }
+  .card ul{ margin:8px 0 0; padding-left:20px; }
+  .card li{ margin-bottom:6px; }
+  .grupo{ font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+          color:var(--gray); margin:18px 0 8px; }
+  .grupo:first-of-type{ margin-top:4px; }
+  .livros{ display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
+  .livro{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+          padding:12px 14px; border:1.5px solid var(--ui-line); border-radius:10px;
+          background:var(--ui-soft); color:var(--ui-ink); text-decoration:none; font-weight:700; font-size:14px;
+          transition:border-color .15s, transform .15s; }
+  .livro:hover{ border-color:var(--ui); transform:translateY(-1px); }
+  .livro:focus-visible{ outline:2px solid var(--ui); outline-offset:2px; }
+  .livro span{ font-size:12px; font-weight:700; color:var(--ui); white-space:nowrap; }
+  .aviso{ border-left:4px solid var(--ui); }
+</style>
+</head>
+<body>
+<script>try{if(localStorage.getItem("fisk_theme")==="dark")document.body.classList.add("theme-dark");}catch(e){}</script>
+
+<header class="hero">
+  <a class="back-link" href="https://pedro-fisk.github.io/fisk-hub/">&larr; Voltar ao Hub</a>
+  <button type="button" class="theme-toggle" id="themeToggle" aria-label="Alternar modo escuro" title="Alternar modo escuro">🌙</button>
+  <img class="hero-logo" src="assets/fisk-logo.png" alt="FISK Taubaté · Caçapava">
+  <h1>Planners em branco</h1>
+  <p>O planner impresso do aluno, sem datas</p>
+</header>
+
+<main>
+  <div class="card aviso">
+    <h2>O planner impresso não leva mais datas</h2>
+    <p>Desde 20/01/2027 as datas das aulas ficam só no Portal do Aluno, que segue o cronograma lançado pela secretaria no card. Assim o aluno não vê duas datas diferentes para a mesma aula.</p>
+    <ul>
+      <li>O papel mostra o caminho do aluno pelo livro e o que vem depois.</li>
+      <li>Preencha à mão o nome, o RAF e o telefone no cabeçalho.</li>
+      <li>Nas caixinhas ao lado de cada aula, escreva o dia em que a aula <strong>aconteceu</strong>, nunca uma data prevista.</li>
+      <li>A secretaria tem planners impressos em estoque. Se precisar de um agora, imprima por aqui.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Escolha o livro</h2>
+    <div class="grupo">Inglês</div>
+    <div class="livros" id="ingles"></div>
+    <div class="grupo">Espanhol</div>
+    <div class="livros" id="espanhol"></div>
+  </div>
+</main>
+
+<script>
+(function () {
+  var LIVROS = {
+    ingles: [
+      ['Essentials 1', 'Essentials-1'], ['Essentials 2', 'Essentials-2'],
+      ['Transitions 1', 'Transitions-1'], ['Transitions 2', 'Transitions-2'],
+      ['Fluency 1', 'Fluency-1'], ['Fluency 2', 'Fluency-2'],
+      ['Review', 'Review'], ['Pathways', 'Pathways'],
+      ['In Focus', 'In-Focus'], ['In Focus Review', 'In-Focus-Review']
+    ],
+    espanhol: [
+      ['Inmediato 1', 'Inmediato-1'], ['Inmediato 2', 'Inmediato-2'], ['Inmediato 3', 'Inmediato-3']
+    ]
+  };
+  Object.keys(LIVROS).forEach(function (k) {
+    var box = document.getElementById(k);
+    LIVROS[k].forEach(function (l) {
+      var a = document.createElement('a');
+      a.className = 'livro';
+      a.href = 'modelos-v3/Planner-' + l[1] + '.pdf';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.innerHTML = l[0] + ' <span>Abrir PDF ↗</span>';
+      box.appendChild(a);
+    });
+  });
+  var t = document.getElementById('themeToggle');
+  function pinta() { t.textContent = document.body.classList.contains('theme-dark') ? '☀️' : '🌙'; }
+  pinta();
+  t.addEventListener('click', function () {
+    document.body.classList.toggle('theme-dark');
+    try { localStorage.setItem('fisk_theme', document.body.classList.contains('theme-dark') ? 'dark' : 'light'); } catch (e) {}
+    pinta();
+  });
+})();
+</script>
+</body>
+</html>

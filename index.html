@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Abridor de Planners FISK, Datas Automáticas</title>
+<script>
+/* 20/01/2027 (decisão do Pedro, 03/12/2026): o Abridor se aposenta. O planner impresso passa a ser
+   neutro, sem datas; a única data é a do placeholder do card, vista no Portal. A partir desse dia esta
+   página manda para os modelos em branco. ?depois=1 mostra hoje como fica; ?abridor=1 é a porta de
+   emergência para abrir o Abridor antigo depois da data. */
+(function () {
+  var q = location.search;
+  if (/[?&]abridor=1\b/.test(q)) return;
+  if (/[?&]depois=1\b/.test(q) || Date.now() >= Date.parse('2027-01-20T00:00:00-03:00')) {
+    location.replace('planners-em-branco.html');
+  }
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <!-- ⚠️ `@main`, e NÃO uma tag de versão, de propósito.
      Estas páginas apontavam para `@v1.0.0`, que é o commit em que o kit
