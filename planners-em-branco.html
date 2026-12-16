@@ -6,9 +6,10 @@
 <title>Planners em branco para imprimir</title>
 <!-- 20/01/2027 (decisão do Pedro, 03/12/2026): o planner impresso deixa de levar datas.
      A única fonte de datas é o placeholder do card, que o aluno vê no Portal. O Abridor
-     (index.html) passa a mandar para cá. Os PDFs são os mesmos modelos em branco de
-     modelos-v3/ que o PDF da noite (fisk-planner-pdf) preenche: NÃO mexer neles sem
-     conferir a noite, que escreve por coordenada em cima deles. -->
+     (index.html) passa a mandar para cá. Os PDFs são os de impresso/: o planner novo, sem
+     nenhum espaço de data, aprovado pelo Pedro em 16/12/2026 (gerados por impresso/gerador
+     a partir do planner online do Portal). Os modelos-v3/ continuam sendo do PDF da noite
+     (fisk-planner-pdf), que escreve por coordenada em cima deles: NÃO mexer neles. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/pedro-fisk/fisk-hub@main/assets/fisk-shared.css">
 <style>
   :root{ --ui:#2b4d70; --ui-dark:#223e5a; --ui-mid:#3d6b93; --ui-pill:#1d3349;
@@ -88,7 +89,7 @@
     LIVROS[k].forEach(function (l) {
       var a = document.createElement('a');
       a.className = 'livro';
-      a.href = 'modelos-v3/Planner-' + l[1] + '.pdf';
+      a.href = 'impresso/Planner-' + l[1] + '.pdf';
       a.target = '_blank';
       a.rel = 'noopener';
       a.innerHTML = l[0] + ' <span>Abrir PDF ↗</span>';
